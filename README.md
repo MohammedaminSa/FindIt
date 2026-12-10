@@ -293,6 +293,25 @@ All endpoints are prefixed with `/api/v1`.
 | `POST` | `/api/v1/auth/register` | ❌ No | Register a new user account |
 | `POST` | `/api/v1/auth/login` | ❌ No | Authenticate user & issue JWT Bearer token |
 | `GET` | `/api/v1/auth/me` | ✅ Yes | Retrieve the authenticated user's profile |
+| `GET` | `/api/v1/categories` | ❌ No | List all item categories |
+| `GET` | `/api/v1/categories/:id` | ❌ No | Get a category by ID |
+| `POST` | `/api/v1/uploads` | ✅ Yes | Upload single or multiple images (JPEG, PNG, WebP) |
+| `DELETE` | `/api/v1/uploads/:filename` | ✅ Yes | Delete an uploaded image |
+| `GET` | `/api/v1/items` | ❌ No | Search & filter lost/found items (GIN Full-Text Search + pagination) |
+| `GET` | `/api/v1/items/me` | ✅ Yes | List items posted by the authenticated user |
+| `POST` | `/api/v1/items` | ✅ Yes | Report a new lost or found item (JSON or multipart) |
+| `GET` | `/api/v1/items/:id` | ❌ No | Retrieve item details |
+| `PATCH` | `/api/v1/items/:id/status` | ✅ Yes | Update item status (`ACTIVE`, `CLAIMED`, `RESOLVED`) |
+| `DELETE` | `/api/v1/items/:id` | ✅ Yes | Delete an item listing (owner only) |
+| `POST` | `/api/v1/items/:id/claims` | ✅ Yes | Submit an ownership claim with proof |
+| `GET` | `/api/v1/items/:id/claims` | ✅ Yes | Review submitted claims for an item (owner only) |
+| `GET` | `/api/v1/claims/me` | ✅ Yes | List claims submitted by the authenticated user |
+| `PATCH` | `/api/v1/claims/:id/status` | ✅ Yes | Approve or reject a pending claim (owner only) |
+| `POST` | `/api/v1/items/:id/messages` | ✅ Yes | Send a 1-to-1 message regarding an item |
+| `GET` | `/api/v1/items/:id/messages` | ✅ Yes | Retrieve message history for an item |
+| `GET` | `/api/v1/notifications` | ✅ Yes | List user notifications and unread count |
+| `PATCH` | `/api/v1/notifications/:id/read` | ✅ Yes | Mark a notification as read |
+| `PATCH` | `/api/v1/notifications/read-all` | ✅ Yes | Mark all notifications as read |
 
 ---
 
@@ -519,23 +538,23 @@ Track our step-by-step progress through all phases (refer to [`STEPS.md`](STEPS.
 - [x] **Phase 1: Environment & Database Foundation**
   - [x] Step 1: Dockerized PostgreSQL 16, Git repository & environment config
   - [x] Step 2: Relational database schema, indexes, seed categories & rollback migrations
-- [ ] **Phase 2: Go Backend Architecture & Security**
+- [x] **Phase 2: Go Backend Architecture & Security**
   - [x] Step 3: Clean Architecture scaffolding, `pgxpool` connection pool & Gin engine
   - [x] Step 4: Authentication & Security Layer (Bcrypt, JWT, Handlers, Middleware)
-- [ ] **Phase 3: Core Domain Services (Lost & Found Features)**
-  - [ ] Step 5: Category & Item Reporting APIs (Image uploads & geolocation)
-  - [ ] Step 6: Search & Filtering Engine (PostgreSQL GIN Full-Text Search)
-  - [ ] Step 7: Ownership Claims Lifecycle & Verification Workflow
-  - [ ] Step 8: In-App Messaging & Notifications
-- [ ] **Phase 4: Flutter Mobile Application**
-  - [ ] Step 9: Flutter scaffolding & Riverpod state architecture
-  - [ ] Step 10: Authentication UI & Auth state flow
-  - [ ] Step 11: Discovery feed, search & filter UI
-  - [ ] Step 12: Item reporting flow (Post Lost/Found)
-  - [ ] Step 13: Claim submission & review dashboard
-  - [ ] Step 14: Real-time messaging & chat screen
-- [ ] **Phase 5: Production Deployment & DevOps**
-  - [ ] Step 15: Production multi-stage Docker containerization & cloud deployment
+- [x] **Phase 3: Core Domain Services (Lost & Found Features)**
+  - [x] Step 5: Category & Item Reporting APIs (Image uploads & geolocation)
+  - [x] Step 6: Search & Filtering Engine (PostgreSQL GIN Full-Text Search)
+  - [x] Step 7: Ownership Claims Lifecycle & Verification Workflow
+  - [x] Step 8: In-App Messaging & Notifications
+- [x] **Phase 4: Flutter Mobile Application**
+  - [x] Step 9: Flutter scaffolding & Riverpod state architecture
+  - [x] Step 10: Authentication UI & Auth state flow
+  - [x] Step 11: Discovery feed, search & filter UI
+  - [x] Step 12: Item reporting flow (Post Lost/Found)
+  - [x] Step 13: Claim submission & review dashboard
+  - [x] Step 14: Real-time messaging & chat screen
+- [x] **Phase 5: Production Deployment & DevOps**
+  - [x] Step 15: Production multi-stage Docker containerization & cloud deployment
 
 ---
 

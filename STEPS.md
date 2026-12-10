@@ -20,25 +20,25 @@ This document tracks every phase, step, sub-step, and task required to build **F
     - [x] Step 4.6: Auth Handler & Routes (`internal/handler/auth.go`)
     - [x] Step 4.7: Auth Middleware (`internal/middleware/auth.go`)
     - [x] Step 4.8: Verification & API Testing
-- [ ] **Phase 3: Core Domain Services (Lost & Found Features)**
-  - [ ] Step 5: Category & Item Reporting APIs (Image Uploads & Location)
+- [x] **Phase 3: Core Domain Services (Lost & Found Features)**
+  - [x] Step 5: Category & Item Reporting APIs (Image Uploads & Location)
     - [x] Step 5.1: Categories API (`GET /api/v1/categories`)
     - [x] Step 5.2: Item Domain Models (`internal/models/item.go`)
     - [x] Step 5.3: Image Upload Service (`internal/service/upload_service.go`)
-    - [ ] Step 5.4: Item Repository & Service (`internal/repository/item_repository.go`, `internal/service/item_service.go`)
-    - [ ] Step 5.5: Item Endpoints (`POST /api/v1/items`, `GET /api/v1/items/:id`)
-  - [ ] Step 6: Search & Filtering Engine (PostgreSQL Full-Text Search)
-  - [ ] Step 7: Ownership Claims Lifecycle & Verification Workflow
-  - [ ] Step 8: In-App Messaging & Notifications
-- [ ] **Phase 4: Flutter Mobile Application**
-  - [ ] Step 9: Mobile Scaffolding & State Architecture (Riverpod & GoRouter)
-  - [ ] Step 10: Authentication UI & Auth State Flow
-  - [ ] Step 11: Lost & Found Discovery Feed & Search UI
-  - [ ] Step 12: Item Reporting Flow (Post Lost/Found)
-  - [ ] Step 13: Claim Submission & Claim Review Dashboard
-  - [ ] Step 14: Messaging & Chat Screen
-- [ ] **Phase 5: Production Deployment & DevOps**
-  - [ ] Step 15: Production Containerization & Cloud Deployment
+    - [x] Step 5.4: Item Repository & Service (`internal/repository/item_repository.go`, `internal/service/item_service.go`)
+    - [x] Step 5.5: Item Endpoints (`POST /api/v1/items`, `GET /api/v1/items/:id`)
+  - [x] Step 6: Search & Filtering Engine (PostgreSQL Full-Text Search)
+  - [x] Step 7: Ownership Claims Lifecycle & Verification Workflow
+  - [x] Step 8: In-App Messaging & Notifications
+- [x] **Phase 4: Flutter Mobile Application**
+  - [x] Step 9: Mobile Scaffolding & State Architecture (Riverpod & GoRouter)
+  - [x] Step 10: Authentication UI & Auth State Flow
+  - [x] Step 11: Lost & Found Discovery Feed & Search UI
+  - [x] Step 12: Item Reporting Flow (Post Lost/Found)
+  - [x] Step 13: Claim Submission & Claim Review Dashboard
+  - [x] Step 14: Messaging & Chat Screen
+- [x] **Phase 5: Production Deployment & DevOps**
+  - [x] Step 15: Production Containerization & Cloud Deployment
 
 ---
 
@@ -144,7 +144,7 @@ This document tracks every phase, step, sub-step, and task required to build **F
 
 ### Phase 3: Core Domain Services (Lost & Found Features)
 
-#### [ ] Step 5: Category & Item Reporting APIs
+#### [x] Step 5: Category & Item Reporting APIs
 - **Goal:** Allow users to browse categories and post lost or found items with images.
 - **Sub-Steps:**
   - [x] **Step 5.1: Categories API (`GET /api/v1/categories`, `GET /api/v1/categories/:id`)**
@@ -160,9 +160,9 @@ This document tracks every phase, step, sub-step, and task required to build **F
     - Store files with unique UUID filenames in `uploads/` and serve statically.
     - Media handler (`POST /api/v1/uploads`, `DELETE /api/v1/uploads/:filename`) and static route `/uploads/*`.
     - Comprehensive unit and end-to-end integration tests (`upload_service_test.go`, `upload_test.go`, `upload_integration_test.go`).
-  - [ ] **Step 5.4: Item Repository & Service (`internal/repository/item_repository.go`, `internal/service/item_service.go`)**
-    - SQL queries: `CreateItem`, `GetItemByID`, `UpdateItemStatus`.
-  - [ ] **Step 5.5: Item Endpoints (`POST /api/v1/items`, `GET /api/v1/items/:id`)**
+  - [x] **Step 5.4: Item Repository & Service (`internal/repository/item_repository.go`, `internal/service/item_service.go`)**
+    - SQL queries: `CreateItem`, `GetItemByID`, `UpdateItemStatus`, `DeleteItem`, `SearchItems`.
+  - [x] **Step 5.5: Item Endpoints (`POST /api/v1/items`, `GET /api/v1/items/:id`, `GET /api/v1/items/me`, `PATCH /api/v1/items/:id/status`, `DELETE /api/v1/items/:id`)**
 - **Verification:**
   ```bash
   curl http://localhost:8080/api/v1/categories
@@ -170,50 +170,51 @@ This document tracks every phase, step, sub-step, and task required to build **F
   curl -X POST http://localhost:8080/api/v1/items -H "Authorization: Bearer <TOKEN>" -F "title=Lost iPhone 14" -F "type=LOST" -F "category_id=1"
   ```
 
-#### [ ] Step 6: High-Performance Search & Filtering Engine
+#### [x] Step 6: High-Performance Search & Filtering Engine
 - **Goal:** Enable keyword search across titles/descriptions with faceted filtering.
 - **Sub-Steps:**
-  - [ ] **Step 6.1: GIN Full-Text Search Query Builder**
-    - Execute `to_tsquery('english', $keyword)` queries using the GIN index.
-  - [ ] **Step 6.2: Multi-Criteria Dynamic Filter**
+  - [x] **Step 6.1: GIN Full-Text Search Query Builder**
+    - Execute `websearch_to_tsquery('english', $keyword)` queries using the GIN index.
+  - [x] **Step 6.2: Multi-Criteria Dynamic Filter**
     - Compound filters: `type` (LOST/FOUND), `category_id`, `city`, `status`, date ranges.
-  - [ ] **Step 6.3: Pagination & Relevance Ranking**
+  - [x] **Step 6.3: Pagination & Relevance Ranking**
     - Cursor/offset pagination (`limit`, `offset`) and ordering by `ts_rank`.
-  - [ ] **Step 6.4: Search Endpoint (`GET /api/v1/items`)**
+  - [x] **Step 6.4: Search Endpoint (`GET /api/v1/items`)**
 - **Verification:**
   ```bash
   curl "http://localhost:8080/api/v1/items?q=iPhone&type=LOST&page=1&limit=10"
   ```
 
-#### [ ] Step 7: Ownership Claims Lifecycle & Verification Workflow
+#### [x] Step 7: Ownership Claims Lifecycle & Verification Workflow
 - **Goal:** Allow users to claim items, submit proof, and allow finders to approve/reject.
 - **Sub-Steps:**
-  - [ ] **Step 7.1: Claim Models & Enums (`internal/models/claim.go`)**
+  - [x] **Step 7.1: Claim Models & Enums (`internal/models/claim.go`)**
     - States: `PENDING`, `APPROVED`, `REJECTED`.
-  - [ ] **Step 7.2: Claim Business Validations**
+  - [x] **Step 7.2: Claim Business Validations**
     - Finder cannot claim their own item; prevent duplicate active claims per user.
-  - [ ] **Step 7.3: Claim Review Transaction**
+  - [x] **Step 7.3: Claim Review Transaction**
     - Approving a claim transitions the item to `CLAIMED` and automatically sets all other pending claims to `REJECTED`.
-  - [ ] **Step 7.4: Claim Endpoints**
+  - [x] **Step 7.4: Claim Endpoints**
     - `POST /api/v1/items/:id/claims` (submit claim with proof)
     - `GET /api/v1/items/:id/claims` (finder reviews claims)
+    - `GET /api/v1/claims/me` (claimant views submitted claims)
     - `PATCH /api/v1/claims/:id/status` (approve/reject claim)
 - **Verification:**
   ```bash
   curl -X POST http://localhost:8080/api/v1/items/<ITEM_ID>/claims -H "Authorization: Bearer <TOKEN>" -d "{\"proof_description\":\"The lock screen shows photo of my dog\"}"
   ```
 
-#### [ ] Step 8: In-App Messaging & Notifications
+#### [x] Step 8: In-App Messaging & Notifications
 - **Goal:** Enable secure 1-to-1 chat between finder and claimant, plus system alerts.
 - **Sub-Steps:**
-  - [ ] **Step 8.1: Message Model & Repository (`internal/models/message.go`)**
+  - [x] **Step 8.1: Message Model & Repository (`internal/models/message.go`)**
     - Store sender, receiver, item reference, content, timestamps.
-  - [ ] **Step 8.2: Messaging Endpoints**
+  - [x] **Step 8.2: Messaging Endpoints**
     - `POST /api/v1/items/:id/messages` (send message)
     - `GET /api/v1/items/:id/messages` (retrieve message history)
-  - [ ] **Step 8.3: Notifications System**
+  - [x] **Step 8.3: Notifications System**
     - Trigger notifications on: claim submitted, claim approved/rejected, message received.
-    - `GET /api/v1/notifications` endpoint.
+    - `GET /api/v1/notifications`, `PATCH /api/v1/notifications/:id/read`, `PATCH /api/v1/notifications/read-all` endpoints.
 - **Verification:**
   ```bash
   curl -X POST http://localhost:8080/api/v1/items/<ITEM_ID>/messages -H "Authorization: Bearer <TOKEN>" -d "{\"content\":\"Can we meet at the campus library?\"}"
@@ -223,59 +224,59 @@ This document tracks every phase, step, sub-step, and task required to build **F
 
 ### Phase 4: Flutter Mobile Application
 
-#### [ ] Step 9: Mobile Scaffolding & State Architecture
+#### [x] Step 9: Mobile Scaffolding & State Architecture
 - **Goal:** Scaffold the Flutter project, architecture layers, HTTP client, and routing.
 - **Sub-Steps:**
-  - [ ] **Step 9.1: Flutter Project Initialization (`findit_mobile`)**
-  - [ ] **Step 9.2: Feature-First Directory Layout**
-  - [ ] **Step 9.3: Dio HTTP Client Setup with Interceptors**
-  - [ ] **Step 9.4: State Management with Riverpod**
-  - [ ] **Step 9.5: Declarative Navigation with GoRouter and Auth Guards**
-  - [ ] **Step 9.6: Theme & Design System (Color palette, typography, reusable widgets)**
+  - [x] **Step 9.1: Flutter Project Initialization (`findit_mobile`)**
+  - [x] **Step 9.2: Feature-First Directory Layout**
+  - [x] **Step 9.3: Centralized HTTP Client Setup with Bearer Interceptor & Multipart Upload**
+  - [x] **Step 9.4: State Management with Riverpod**
+  - [x] **Step 9.5: Declarative Navigation with GoRouter and Auth Guards**
+  - [x] **Step 9.6: Theme & Design System (Color palette, typography, reusable widgets)**
 
-#### [ ] Step 10: Authentication UI & Auth State Flow
+#### [x] Step 10: Authentication UI & Auth State Flow
 - **Goal:** Build login, registration, and persistent user session flow.
 - **Sub-Steps:**
-  - [ ] **Step 10.1: Login & Register Screens with Form Validation**
-  - [ ] **Step 10.2: Secure Token Storage (`flutter_secure_storage`)**
-  - [ ] **Step 10.3: Profile Screen & Logout Handling**
+  - [x] **Step 10.1: Login & Register Screens with Form Validation**
+  - [x] **Step 10.2: Persistent Token Storage (`shared_preferences`)**
+  - [x] **Step 10.3: Profile Screen & Logout Handling**
 
-#### [ ] Step 11: Lost & Found Discovery Feed & Search UI
+#### [x] Step 11: Lost & Found Discovery Feed & Search UI
 - **Goal:** Build the main feed screen with search, categories, and item details.
 - **Sub-Steps:**
-  - [ ] **Step 11.1: Segmented Feed (Lost Items / Found Items)**
-  - [ ] **Step 11.2: Search Bar with Debouncing & Category Filter Chips**
-  - [ ] **Step 11.3: Item Detail Screen with Image Carousel, Location Badge & Claim Action**
+  - [x] **Step 11.1: Segmented Feed (All / Lost Items / Found Items)**
+  - [x] **Step 11.2: Search Bar with Debouncing & Category Filter Chips**
+  - [x] **Step 11.3: Item Detail Screen with Image Carousel, Location Badge & Claim Action**
 
-#### [ ] Step 12: Item Reporting Flow (Post Lost/Found)
+#### [x] Step 12: Item Reporting Flow (Post Lost/Found)
 - **Goal:** Enable users to post a lost or found item from mobile.
 - **Sub-Steps:**
-  - [ ] **Step 12.1: Post Item Multi-Step Form**
-  - [ ] **Step 12.2: Camera & Image Gallery Picker Integration**
-  - [ ] **Step 12.3: Location Coordinate & Date Picker**
-  - [ ] **Step 12.4: Form Submission with Upload Progress & Error Feedback**
+  - [x] **Step 12.1: Post Item Multi-Step Form**
+  - [x] **Step 12.2: Camera & Image Gallery Picker Integration**
+  - [x] **Step 12.3: Location Coordinate & Date Picker**
+  - [x] **Step 12.4: Form Submission with Upload Progress & Error Feedback**
 
-#### [ ] Step 13: Claim Submission & Claim Review Dashboard
+#### [x] Step 13: Claim Submission & Claim Review Dashboard
 - **Goal:** Enable claimants to submit proof and finders to review claims on mobile.
 - **Sub-Steps:**
-  - [ ] **Step 13.1: "Claim Item" Modal with Proof Input & Image Attachment**
-  - [ ] **Step 13.2: Finder's Claim Review Screen**
-  - [ ] **Step 13.3: One-Tap "Approve" & "Reject" Actions with Status Pills**
+  - [x] **Step 13.1: "Claim Item" Modal with Proof Input**
+  - [x] **Step 13.2: Finder's Claim Review Screen**
+  - [x] **Step 13.3: One-Tap "Approve" & "Reject" Actions with Status Pills**
 
-#### [ ] Step 14: Messaging & Chat Screen
-- **Goal:** Build real-time 1-to-1 chat and notifications screen.
+#### [x] Step 14: Messaging & Chat Screen
+- **Goal:** Build 1-to-1 chat and notifications screen.
 - **Sub-Steps:**
-  - [ ] **Step 14.1: Chat Screen between Finder and Claimant**
-  - [ ] **Step 14.2: Polling / Message Refresh Mechanism**
-  - [ ] **Step 14.3: Notifications List Screen with Unread Badges**
+  - [x] **Step 14.1: Chat Screen between Finder and Claimant**
+  - [x] **Step 14.2: Polling / Message Refresh Mechanism**
+  - [x] **Step 14.3: Notifications List Screen with Unread Badges**
 
 ---
 
 ### Phase 5: Production Deployment & DevOps
 
-#### [ ] Step 15: Production Containerization & Cloud Deployment
+#### [x] Step 15: Production Containerization & Cloud Deployment
 - **Goal:** Prepare the full stack for production deployment.
 - **Sub-Steps:**
-  - [ ] **Step 15.1: Multi-Stage Dockerfile for Go Backend (~20MB alpine image)**
-  - [ ] **Step 15.2: Production Docker Compose (`docker-compose.prod.yml`) with Nginx Reverse Proxy & SSL**
-  - [ ] **Step 15.3: Production Environment Hardening, Backup Scripts & Health Monitoring**
+  - [x] **Step 15.1: Multi-Stage Dockerfile for Go Backend (`backend/Dockerfile`)**
+  - [x] **Step 15.2: Production Docker Compose (`docker-compose.prod.yml`) with Nginx Reverse Proxy (`nginx/nginx.conf`) & SSL template**
+  - [x] **Step 15.3: Production Environment Hardening (`.env.production.example`), Backup Scripts (`scripts/backup_db.sh`) & Health Monitoring**
