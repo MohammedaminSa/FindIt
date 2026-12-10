@@ -104,10 +104,12 @@ func (ft FlexibleTime) Time() time.Time {
 type Item struct {
 	ID              uuid.UUID  `json:"id" db:"id"`
 	UserID          uuid.UUID  `json:"user_id" db:"user_id"`
+	ReporterName    string     `json:"reporter_name,omitempty" db:"-"`
 	Type            ItemType   `json:"type" db:"type"`
 	Title           string     `json:"title" db:"title"`
 	Description     string     `json:"description" db:"description"`
 	CategoryID      int64      `json:"category_id" db:"category_id"`
+	Category        *Category  `json:"category,omitempty" db:"-"`
 	LocationName    string     `json:"location_name" db:"location_name"`
 	Latitude        *float64   `json:"latitude,omitempty" db:"latitude"`
 	Longitude       *float64   `json:"longitude,omitempty" db:"longitude"`
@@ -201,6 +203,7 @@ func (r *UpdateItemStatusRequest) Validate() error {
 type ItemResponse struct {
 	ID              uuid.UUID         `json:"id"`
 	UserID          uuid.UUID         `json:"user_id"`
+	ReporterName    string            `json:"reporter_name,omitempty"`
 	Type            ItemType          `json:"type"`
 	Title           string            `json:"title"`
 	Description     string            `json:"description"`
@@ -227,13 +230,20 @@ func (item *Item) ToResponse() *ItemResponse {
 		imageURLs = []string{}
 	}
 
+	var catRes *CategoryResponse
+	if item.Category != nil {
+		catRes = item.Category.ToResponse()
+	}
+
 	return &ItemResponse{
 		ID:              item.ID,
 		UserID:          item.UserID,
+		ReporterName:    item.ReporterName,
 		Type:            item.Type,
 		Title:           item.Title,
 		Description:     item.Description,
 		CategoryID:      item.CategoryID,
+		Category:        catRes,
 		LocationName:    item.LocationName,
 		Latitude:        item.Latitude,
 		Longitude:       item.Longitude,
@@ -256,4 +266,49 @@ func ToItemResponseList(items []Item) []ItemResponse {
 		responses[i] = *items[i].ToResponse()
 	}
 	return responses
+}
+
+// ItemFilter encapsulates full-text search, multi-criteria filters, and pagination parameters.
+type ItemFilter struct {
+	Query      string
+	Type       ItemType
+	CategoryID int64
+	City       string
+	Status     ItemStatus
+	UserID     uuid.UUID
+	DateFrom   *time.Time
+	DateTo     *time.Time
+	Page       int
+	Limit      int
+}
+
+// Normalize applies safe defaults and bounds to search and pagination parameters.
+func (f *ItemFilter) Normalize() {
+	f.Query = strings.TrimSpace(f.Query)
+	f.City = strings.TrimSpace(f.City)
+	f.Type = ItemType(strings.ToUpper(strings.TrimSpace(string(f.Type))))
+	f.Status = ItemStatus(strings.ToUpper(strings.TrimSpace(string(f.Status))))
+
+	if f.Page < 1 {
+		f.Page = 1
+	}
+	if f.Limit < 1 {
+		f.Limit = 20
+	} else if f.Limit > 100 {
+		f.Limit = 100
+	}
+}
+
+// Offset computes the SQL OFFSET for pagination.
+func (f ItemFilter) Offset() int {
+	return (f.Page - 1) * f.Limit
+}
+
+// PaginatedItemsResponse wraps a page of items along with pagination metadata.
+type PaginatedItemsResponse struct {
+	Items      []ItemResponse `json:"items"`
+	Total      int64          `json:"total"`
+	Page       int            `json:"page"`
+	Limit      int            `json:"limit"`
+	TotalPages int            `json:"total_pages"`
 }
