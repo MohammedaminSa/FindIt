@@ -22,15 +22,22 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// setupRouter initializes the Gin engine with all global middlewares, static assets, and v1 API routes.
-func setupRouter(
-	db handler.Pinger,
-	authHandler *handler.AuthHandler,
-	categoryHandler *handler.CategoryHandler,
-	uploadHandler *handler.UploadHandler,
-	uploadDir string,
-	authMiddleware ...gin.HandlerFunc,
-) *gin.Engine {
+// RouterDeps holds all HTTP handlers and configuration needed to mount the v1 API routes.
+type RouterDeps struct {
+	DB                  handler.Pinger
+	AuthHandler         *handler.AuthHandler
+	CategoryHandler     *handler.CategoryHandler
+	UploadHandler       *handler.UploadHandler
+	ItemHandler         *handler.ItemHandler
+	ClaimHandler        *handler.ClaimHandler
+	MessageHandler      *handler.MessageHandler
+	NotificationHandler *handler.NotificationHandler
+	UploadDir           string
+	AuthMiddleware      gin.HandlerFunc
+}
+
+// setupRouterWithDeps initializes the Gin engine with all global middlewares, static assets, and v1 API routes.
+func setupRouterWithDeps(deps RouterDeps) *gin.Engine {
 	router := gin.New()
 
 	// Global Middlewares
@@ -39,34 +46,66 @@ func setupRouter(
 	router.Use(middleware.CORS())
 
 	// Static File Serving for Uploaded Assets
-	if uploadDir != "" {
-		router.Static("/uploads", uploadDir)
+	if deps.UploadDir != "" {
+		router.Static("/uploads", deps.UploadDir)
 	}
 
 	// Handlers
-	healthHandler := handler.NewHealthHandler(db)
-
-	var authMw gin.HandlerFunc
-	if len(authMiddleware) > 0 {
-		authMw = authMiddleware[0]
-	}
+	healthHandler := handler.NewHealthHandler(deps.DB)
+	authMw := deps.AuthMiddleware
 
 	// API v1 Route Group
 	v1 := router.Group("/api/v1")
 	{
 		v1.GET("/health", healthHandler.Check)
-		if authHandler != nil {
-			authHandler.RegisterRoutes(v1, authMw)
+		if deps.AuthHandler != nil {
+			deps.AuthHandler.RegisterRoutes(v1, authMw)
 		}
-		if categoryHandler != nil {
-			categoryHandler.RegisterRoutes(v1)
+		if deps.CategoryHandler != nil {
+			deps.CategoryHandler.RegisterRoutes(v1)
 		}
-		if uploadHandler != nil {
-			uploadHandler.RegisterRoutes(v1, authMw)
+		if deps.UploadHandler != nil {
+			deps.UploadHandler.RegisterRoutes(v1, authMw)
+		}
+		if deps.ItemHandler != nil {
+			deps.ItemHandler.RegisterRoutes(v1, authMw)
+		}
+		if deps.ClaimHandler != nil {
+			deps.ClaimHandler.RegisterRoutes(v1, authMw)
+		}
+		if deps.MessageHandler != nil {
+			deps.MessageHandler.RegisterRoutes(v1, authMw)
+		}
+		if deps.NotificationHandler != nil {
+			deps.NotificationHandler.RegisterRoutes(v1, authMw)
 		}
 	}
 
 	return router
+}
+
+// setupRouter initializes the Gin engine with core handlers (kept backwards-compatible for existing tests).
+func setupRouter(
+	db handler.Pinger,
+	authHandler *handler.AuthHandler,
+	categoryHandler *handler.CategoryHandler,
+	uploadHandler *handler.UploadHandler,
+	uploadDir string,
+	authMiddleware ...gin.HandlerFunc,
+) *gin.Engine {
+	var authMw gin.HandlerFunc
+	if len(authMiddleware) > 0 {
+		authMw = authMiddleware[0]
+	}
+
+	return setupRouterWithDeps(RouterDeps{
+		DB:              db,
+		AuthHandler:     authHandler,
+		CategoryHandler: categoryHandler,
+		UploadHandler:   uploadHandler,
+		UploadDir:       uploadDir,
+		AuthMiddleware:  authMw,
+	})
 }
 
 func main() {
@@ -119,7 +158,34 @@ func main() {
 	uploadService := service.NewUploadService(cfg.UploadDir, cfg.MaxUploadSize)
 	uploadHandler := handler.NewUploadHandler(uploadService)
 
-	router := setupRouter(pinger, authHandler, categoryHandler, uploadHandler, cfg.UploadDir, authMiddleware)
+	notifRepo := repository.NewNotificationRepository(dbPool)
+	notifService := service.NewNotificationService(notifRepo)
+	notifHandler := handler.NewNotificationHandler(notifService)
+
+	itemRepo := repository.NewItemRepository(dbPool)
+	itemService := service.NewItemService(itemRepo, categoryRepo)
+	itemHandler := handler.NewItemHandler(itemService, uploadService)
+
+	claimRepo := repository.NewClaimRepository(dbPool)
+	claimService := service.NewClaimService(claimRepo, itemRepo, notifService)
+	claimHandler := handler.NewClaimHandler(claimService)
+
+	msgRepo := repository.NewMessageRepository(dbPool)
+	msgService := service.NewMessageService(msgRepo, itemRepo, notifService)
+	msgHandler := handler.NewMessageHandler(msgService)
+
+	router := setupRouterWithDeps(RouterDeps{
+		DB:                  pinger,
+		AuthHandler:         authHandler,
+		CategoryHandler:     categoryHandler,
+		UploadHandler:       uploadHandler,
+		ItemHandler:         itemHandler,
+		ClaimHandler:        claimHandler,
+		MessageHandler:      msgHandler,
+		NotificationHandler: notifHandler,
+		UploadDir:           cfg.UploadDir,
+		AuthMiddleware:      authMiddleware,
+	})
 
 	// 4. Configure HTTP server with production-ready timeouts
 	serverAddr := fmt.Sprintf(":%s", cfg.ServerPort)
