@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
+import '../../../core/theme/app_theme.dart';
 import 'claims_provider.dart';
 
 /// Shows a bottom sheet modal allowing a user to submit ownership proof for an item.
@@ -14,8 +15,9 @@ Future<bool> showClaimItemModal(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    backgroundColor: Colors.white,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
     builder: (_) => _ClaimItemSheet(itemId: itemId, itemTitle: itemTitle),
   );
@@ -78,39 +80,63 @@ class _ClaimItemSheetState extends ConsumerState<_ClaimItemSheet> {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + bottomInset),
+      padding: EdgeInsets.fromLTRB(24, 14, 24, 24 + bottomInset),
       child: Form(
         key: _formKey,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Claim "${widget.itemTitle}"',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w700),
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppTheme.borderColor,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: AppTheme.primarySoft,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.verified_user_outlined,
+                    color: AppTheme.primaryColor,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Claim "${widget.itemTitle}"',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.inkColor,
+                        ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
             const Text(
               'Describe identifying details only the owner would know (e.g., lock screen photo, serial digits, unique scratches, contents).',
-              style: TextStyle(color: Color(0xFF64748B), fontSize: 13),
+              style: TextStyle(
+                color: AppTheme.mutedColor,
+                fontSize: 13,
+                height: 1.4,
+              ),
             ),
             const SizedBox(height: 16),
             if (_error != null) ...[
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFEF2F2),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  _error!,
-                  style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 13),
-                ),
-              ),
-              const SizedBox(height: 12),
+              AppErrorBanner(message: _error!),
+              const SizedBox(height: 14),
             ],
             TextFormField(
               controller: _proofCtrl,
@@ -127,7 +153,7 @@ class _ClaimItemSheetState extends ConsumerState<_ClaimItemSheet> {
                 return null;
               },
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
             ElevatedButton(
               onPressed: _submitting ? null : _submit,
               child: _submitting
