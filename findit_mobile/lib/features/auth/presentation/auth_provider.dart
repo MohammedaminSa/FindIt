@@ -115,6 +115,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
+  void clearError() {
+    if (state.errorMessage != null) {
+      state = state.copyWith(clearError: true);
+    }
+  }
+
   Future<void> logout() async {
     await _repo.logout();
     state = const AuthState(status: AuthStatus.unauthenticated);
