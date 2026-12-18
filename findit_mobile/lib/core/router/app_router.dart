@@ -12,13 +12,24 @@ import '../../features/items/presentation/item_detail_screen.dart';
 import '../../features/items/presentation/post_item_screen.dart';
 import '../../features/messaging/presentation/chat_screen.dart';
 import '../../features/messaging/presentation/notifications_screen.dart';
+import '../theme/app_theme.dart';
+
+class _AuthRouterRefresh extends ChangeNotifier {
+  void notify() => notifyListeners();
+}
 
 final appRouterProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authProvider);
+  final refreshListenable = _AuthRouterRefresh();
+  ref.listen<AuthState>(authProvider, (_, _) {
+    refreshListenable.notify();
+  });
+  ref.onDispose(refreshListenable.dispose);
 
   return GoRouter(
     initialLocation: '/',
+    refreshListenable: refreshListenable,
     redirect: (context, state) {
+      final authState = ref.read(authProvider);
       final isAuthRoute =
           state.matchedLocation == '/login' || state.matchedLocation == '/register';
 
@@ -110,39 +121,97 @@ class _HomeShell extends StatelessWidget {
     return 0;
   }
 
+  void _navigate(BuildContext context, int index) {
+    switch (index) {
+      case 0:
+        context.go('/');
+      case 1:
+        context.go('/post');
+      case 2:
+        context.go('/profile');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isWide = MediaQuery.sizeOf(context).width >= 840;
+
+    if (isWide) {
+      return Scaffold(
+        body: Row(
+          children: [
+            NavigationRail(
+              selectedIndex: _selectedIndex,
+              onDestinationSelected: (i) => _navigate(context, i),
+              extended: MediaQuery.sizeOf(context).width >= 1100,
+              backgroundColor: Colors.white,
+              indicatorColor: AppTheme.primarySoft,
+              selectedIconTheme: const IconThemeData(color: AppTheme.primaryColor),
+              selectedLabelTextStyle: const TextStyle(
+                color: AppTheme.primaryColor,
+                fontWeight: FontWeight.w700,
+              ),
+              unselectedIconTheme: const IconThemeData(color: AppTheme.mutedColor),
+              unselectedLabelTextStyle: const TextStyle(
+                color: AppTheme.mutedColor,
+                fontWeight: FontWeight.w500,
+              ),
+              leading: const Padding(
+                padding: EdgeInsets.fromLTRB(12, 16, 12, 20),
+                child: BrandMark(size: 40, iconSize: 22),
+              ),
+              destinations: const [
+                NavigationRailDestination(
+                  icon: Icon(Icons.explore_outlined),
+                  selectedIcon: Icon(Icons.explore),
+                  label: Text('Discover'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.add_circle_outline),
+                  selectedIcon: Icon(Icons.add_circle),
+                  label: Text('Post Item'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.person_outline),
+                  selectedIcon: Icon(Icons.person),
+                  label: Text('Profile'),
+                ),
+              ],
+            ),
+            const VerticalDivider(width: 1),
+            Expanded(child: child),
+          ],
+        ),
+      );
+    }
+
     return Scaffold(
       body: child,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: (index) {
-          switch (index) {
-            case 0:
-              context.go('/');
-            case 1:
-              context.go('/post');
-            case 2:
-              context.go('/profile');
-          }
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.explore_outlined),
-            selectedIcon: Icon(Icons.explore),
-            label: 'Discover',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.add_circle_outline),
-            selectedIcon: Icon(Icons.add_circle),
-            label: 'Post Item',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Profile',
-          ),
-        ],
+      bottomNavigationBar: DecoratedBox(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: AppTheme.borderColor)),
+        ),
+        child: NavigationBar(
+          selectedIndex: _selectedIndex,
+          onDestinationSelected: (i) => _navigate(context, i),
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.explore_outlined),
+              selectedIcon: Icon(Icons.explore),
+              label: 'Discover',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.add_circle_outline),
+              selectedIcon: Icon(Icons.add_circle),
+              label: 'Post Item',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.person_outline),
+              selectedIcon: Icon(Icons.person),
+              label: 'Profile',
+            ),
+          ],
+        ),
       ),
     );
   }
