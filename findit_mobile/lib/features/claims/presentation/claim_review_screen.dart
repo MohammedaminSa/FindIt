@@ -53,18 +53,21 @@ class _ClaimReviewScreenState extends ConsumerState<ClaimReviewScreen> {
     final claimsAsync = ref.watch(itemClaimsProvider(widget.itemId));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Review Claims')),
+      appBar: AppBar(
+        title: const Text('Review Claims'),
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1),
+        ),
+      ),
       body: claimsAsync.when(
         data: (claims) {
           if (claims.isEmpty) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'No claims have been submitted for this item yet.',
-                  textAlign: TextAlign.center,
-                ),
-              ),
+            return const AppEmptyState(
+              icon: Icons.fact_check_outlined,
+              title: 'No claims yet',
+              subtitle:
+                  'Claims submitted by users for this item will appear here for review.',
             );
           }
 
@@ -80,86 +83,128 @@ class _ClaimReviewScreenState extends ConsumerState<ClaimReviewScreen> {
                       ? AppTheme.claimedColor
                       : AppTheme.lostColor;
               final isBusy = _busyClaimId == claim.id;
+              final claimantLabel = claim.claimantName?.isNotEmpty == true
+                  ? claim.claimantName!
+                  : 'Claimant';
 
-              return Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              claim.claimantName?.isNotEmpty == true
-                                  ? claim.claimantName!
-                                  : 'Claimant',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 16,
+              return ResponsiveCenter(
+                maxWidth: 760,
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 18,
+                              backgroundColor: AppTheme.primarySoft,
+                              child: Text(
+                                claimantLabel[0].toUpperCase(),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: AppTheme.primaryColor,
+                                ),
                               ),
                             ),
-                          ),
-                          StatusPill(label: claim.status, color: statusColor),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        DateFormat.yMMMd().add_jm().format(claim.createdAt.toLocal()),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF64748B),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        claim.proofDescription,
-                        style: const TextStyle(fontSize: 14, height: 1.4),
-                      ),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          OutlinedButton.icon(
-                            onPressed: () => context.push(
-                              '/items/${widget.itemId}/chat?partnerId=${claim.claimantId}',
-                            ),
-                            icon: const Icon(Icons.chat_bubble_outline, size: 16),
-                            label: const Text('Message'),
-                          ),
-                          const Spacer(),
-                          if (claim.isPending) ...[
-                            TextButton(
-                              onPressed: isBusy
-                                  ? null
-                                  : () => _updateStatus(claim.id, 'REJECTED'),
-                              style: TextButton.styleFrom(
-                                foregroundColor: AppTheme.lostColor,
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    claimantLabel,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 15,
+                                      color: AppTheme.inkColor,
+                                    ),
+                                  ),
+                                  Text(
+                                    DateFormat.yMMMd()
+                                        .add_jm()
+                                        .format(claim.createdAt.toLocal()),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppTheme.mutedColor,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              child: const Text('Reject'),
                             ),
-                            const SizedBox(width: 8),
-                            FilledButton(
-                              onPressed: isBusy
-                                  ? null
-                                  : () => _updateStatus(claim.id, 'APPROVED'),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: AppTheme.foundColor,
-                              ),
-                              child: isBusy
-                                  ? const SizedBox(
-                                      height: 16,
-                                      width: 16,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Colors.white,
-                                      ),
-                                    )
-                                  : const Text('Approve'),
+                            StatusPill(
+                              label: claim.status,
+                              color: statusColor,
                             ),
                           ],
-                        ],
-                      ),
-                    ],
+                        ),
+                        const SizedBox(height: 14),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppTheme.surfaceTint,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppTheme.borderColor),
+                          ),
+                          child: Text(
+                            claim.proofDescription,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              height: 1.45,
+                              color: AppTheme.bodyColor,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Row(
+                          children: [
+                            OutlinedButton.icon(
+                              onPressed: () => context.push(
+                                '/items/${widget.itemId}/chat?partnerId=${claim.claimantId}',
+                              ),
+                              icon: const Icon(
+                                Icons.chat_bubble_outline,
+                                size: 16,
+                              ),
+                              label: const Text('Message'),
+                            ),
+                            const Spacer(),
+                            if (claim.isPending) ...[
+                              TextButton(
+                                onPressed: isBusy
+                                    ? null
+                                    : () => _updateStatus(claim.id, 'REJECTED'),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: AppTheme.lostColor,
+                                ),
+                                child: const Text('Reject'),
+                              ),
+                              const SizedBox(width: 8),
+                              FilledButton(
+                                onPressed: isBusy
+                                    ? null
+                                    : () => _updateStatus(claim.id, 'APPROVED'),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: AppTheme.foundColor,
+                                ),
+                                child: isBusy
+                                    ? const SizedBox(
+                                        height: 16,
+                                        width: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : const Text('Approve'),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               );
@@ -167,11 +212,10 @@ class _ClaimReviewScreenState extends ConsumerState<ClaimReviewScreen> {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(err.toString()),
-          ),
+        error: (err, _) => AppEmptyState(
+          icon: Icons.error_outline_rounded,
+          title: 'Could not load claims',
+          subtitle: err.toString(),
         ),
       ),
     );
